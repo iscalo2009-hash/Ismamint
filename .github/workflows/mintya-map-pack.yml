@@ -1,0 +1,32 @@
+name: Mintya soundtrack map pack
+on:
+  push:
+    branches: [mintya-map-pack]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Analyze all tracks and build PHXM maps
+        run: |
+          set -euo pipefail
+          python -m pip install numpy==2.2.6 scipy==1.15.3
+          command -v ffmpeg
+          SOURCE=$(find .github -maxdepth 1 -name '*SoundtrackDetail*.zip' -print -quit)
+          test -n "$SOURCE"
+          python mintya-pack/build_pack.py "$SOURCE" dist/maps
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ismamint-Mintya-56
+          path: |
+            dist/Ismamint-Mintya-56.zip
+            dist/maps/campaign.json
+          if-no-files-found: error
+          retention-days: 30
