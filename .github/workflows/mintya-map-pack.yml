@@ -17,8 +17,13 @@ jobs:
       - name: Analyze all tracks and build PHXM maps
         run: |
           set -euo pipefail
-          python -m pip install numpy==2.2.6 scipy==1.15.3
-          command -v ffmpeg
+          python -m pip install numpy==2.2.6 scipy==1.15.3 imageio-ffmpeg==0.6.0
+          mkdir -p "$RUNNER_TEMP/mintya-bin"
+          FFMPEG=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
+          ln -sf "$FFMPEG" "$RUNNER_TEMP/mintya-bin/ffmpeg"
+          export PATH="$RUNNER_TEMP/mintya-bin:$PATH"
+          ffmpeg -version
+          ffmpeg -hide_banner -encoders | grep libvorbis
           SOURCE=$(find .github -maxdepth 1 -name '*SoundtrackDetail*.zip' -print -quit)
           test -n "$SOURCE"
           python mintya-pack/build_pack.py "$SOURCE" dist/maps
