@@ -88,6 +88,13 @@ jobs:
           node --check "$PROJECT_DIR/app/src/main/assets/sudomint/music.js"
           node --check "$PROJECT_DIR/app/src/main/assets/games-hub.js"
 
+      - name: Unificar navegación de Heartmint
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/sudomint/heartmint-back.py" "$PROJECT_DIR"
+          node --check "$PROJECT_DIR/app/src/main/assets/heartmint-v2-host.js"
+
       - name: Create debug keystore
         shell: bash
         run: |
