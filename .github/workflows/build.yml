@@ -77,6 +77,17 @@ jobs:
           node --check "$PROJECT_DIR/app/src/main/assets/sudomint/game.js"
           node --check "$PROJECT_DIR/app/src/main/assets/sudomint/engine.js"
 
+      - name: Rediseño y música de Sudomint
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/sudomint/lobby.patch.gz"
+          echo '1160f6caf6be43e772b99e32b1505854e949d40c225595480b2a18c0611a5235  '"$PATCH" | sha256sum -c -
+          gzip -dc "$PATCH" | (cd "$PROJECT_DIR" && patch -p1 --batch --forward)
+          node --check "$PROJECT_DIR/app/src/main/assets/sudomint/game.js"
+          node --check "$PROJECT_DIR/app/src/main/assets/sudomint/music.js"
+          node --check "$PROJECT_DIR/app/src/main/assets/games-hub.js"
+
       - name: Create debug keystore
         shell: bash
         run: |
