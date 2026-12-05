@@ -67,6 +67,16 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Proyecto detectado: $PROJECT_DIR"
 
+      - name: Integrar Sudomint y efectos
+        shell: bash
+        run: |
+          set -euo pipefail
+          PATCH="$GITHUB_WORKSPACE/sudomint/integration.patch.gz"
+          echo 'b23bb489d85f39abc5586f309174b8dfd3008ad8b22f68cbfe482ee938a6fb67  '"$PATCH" | sha256sum -c -
+          gzip -dc "$PATCH" | (cd "$PROJECT_DIR" && patch -p1 --batch --forward)
+          node --check "$PROJECT_DIR/app/src/main/assets/sudomint/game.js"
+          node --check "$PROJECT_DIR/app/src/main/assets/sudomint/engine.js"
+
       - name: Create debug keystore
         shell: bash
         run: |
