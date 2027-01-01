@@ -117,7 +117,7 @@ async function profile(){
 function home(practiceOnly=false){
  const e=screen('¿Cuánto me conoces?',close);if(!user){note('Inicia sesión en el chat para continuar.');return}
  year=Math.min(year,yr());
- const select=el('select');select.setAttribute('aria-label','Año de la edición');for(let y=yr();y>=2027;y--){const op=el('option',String(y));op.selected=y===year;select.append(op)}select.onchange=()=>{year=+select.value;home(practiceOnly)};main.append(select);
+ const select=el('nav');select.className='annual-years';const prev=action(select,'◀',()=>{year--;home(practiceOnly)});prev.disabled=year<=2027;select.append(el('strong',String(year)));const next=action(select,'▶',()=>{year++;home(practiceOnly)});next.disabled=year>=yr();main.append(select);
  const b=card('Edición '+year),y=year;b.className='edition';
  if(y>yr())b.append(el('p','Se abre el 1 de enero a medianoche, hora de Colombia.'));
  else{
@@ -167,9 +167,9 @@ async function refreshPending(){
  if(me!==user)return;
  pending.hidden=!q||!!a?.done;if(pending.hidden){notice.hidden=true;return}
  const go=()=>{notice.hidden=true;year=y;openAnnual(false,true)};
- pending.replaceChildren(el('h3','Test anual · '+y),el('p',q.title));action(pending,a?'Continuar test':'Comenzar test',go);
+ const envelope=el('div','✉');envelope.className='annual-envelope';pending.replaceChildren(envelope,el('h3','¿CUÁNTO ME CONOCES? · '+y),el('p',q.title),el('p',q.groups.reduce((n,g)=>n+g[1].length,0)+' preguntas · '+q.groups.length+' categorías'));action(pending,a?'Continuar test':'Comenzar test',go);
  const seen='annual-notice:'+me+':'+y;
- if(!localStorage.getItem(seen)&&root.hidden){const box=el('article');box.append(el('h2','¡Nuevo test anual!'),el('p',q.title));action(box,'Comenzar',go);action(box,'Más tarde',()=>{notice.hidden=true});notice.replaceChildren(box);notice.hidden=false;localStorage.setItem(seen,'1')}
+ if(!localStorage.getItem(seen)&&root.hidden){const box=el('article');const icon=el('div','✉');icon.className='annual-envelope';box.append(icon,el('h2','¡Nuevo test anual!'),el('p',q.title));action(box,'Comenzar',go);action(box,'Más tarde',()=>{notice.hidden=true});notice.replaceChildren(box);notice.hidden=false;localStorage.setItem(seen,'1')}
  }catch(e){console.warn('Test anual',e.message)}finally{checking=false}
 }
 setInterval(refreshPending,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPending()});
@@ -196,8 +196,8 @@ async function edit(y){
  const existing=await db('me/test_'+y);
  if(epoch!==e)return;
  if(!existing&&y===yr()&&Date.now()>=Date.UTC(y,1,1,5)){note('La creación de esta edición cerró el 31 de enero.');return}
- if(existing){const cardView=card(existing.title);cardView.append(el('p','Edición publicada para '+other+'. Las respuestas ya están fijas.'));action(cardView,'Ver mi test',()=>play(existing,null,false,()=>edit(y)));return}
- let q=JSON.parse(localStorage.getItem(local)||'null')||await db(key)||{title:'Edición '+y,author,groups:[],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill('')};
+ if(existing&&Date.now()>=unlock(y)){const cardView=card(existing.title);cardView.append(el('p','Edición publicada para '+other+'. Las respuestas ya están fijas.'));action(cardView,'Ver mi test',()=>play(existing,null,false,()=>edit(y)));return}
+ let q=JSON.parse(localStorage.getItem(local)||'null')||existing||await db(key)||{title:'Edición '+y,author,groups:[],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill('')};
  if(e!==epoch)return;
  let selected=0,idx=0;
  const save=()=>localStorage.setItem(local,JSON.stringify(q));
@@ -262,8 +262,8 @@ async function edit(y){
  const reorder=el('nav');b.append(reorder);
  for(const [delta,t] of [[-1,'Subir pregunta'],[1,'Bajar pregunta']])if(rows[idx+delta])action(reorder,t,()=>{[rows[idx],rows[idx+delta]]=[rows[idx+delta],rows[idx]];idx+=delta;save();draw()});
  if(idx||selected)requestAnimationFrame(()=>b.scrollIntoView({block:'start'}));
- action(main,'Probar test',()=>{save();play(q,null,false,()=>edit(y))});
- action(main,'Publicar para '+other,async()=>{if(y===yr()&&Date.now()>=Date.UTC(y,1,1,5))throw Error('La edición actual cerró el 31 de enero.');validate(q);save();if(confirm('Solo una publicación por año. No podrás editar la edición publicada. ¿Continuar?')){await db('me/test_'+y,q,unlock(y));creator();note('Publicado para '+other)}});
+ action(main,'Probar test completo',()=>{save();play(q,null,false,()=>edit(y))});
+ action(main,(y>yr()?'Programar para ':'Publicar para ')+other,async()=>{if(y===yr()&&Date.now()>=Date.UTC(y,1,1,5))throw Error('La edición actual cerró el 31 de enero.');validate(q);save();if(confirm(y>yr()?'Podrás editar hasta el 1 de enero. ¿Programar?':'La edición quedará congelada. ¿Publicar?')){await db('me/test_'+y,q,unlock(y));creator();note('Publicado para '+other)}});
  }
  draw()
 }
@@ -271,7 +271,7 @@ function play(q,resume,official,back=home){
  validate(q);screen(q.title+(official?'':' · Vista sin puntaje oficial'),back);
  main.className='playing';frame=el('iframe');frame.title=q.title;frame.setAttribute('sandbox','allow-scripts');main.append(frame);
  playing=official?{q,year}:null;
- const pack=JSON.stringify({...q,author:back===home?other:author,resume}).replace(/</g,'\\u003c');
+ const pack=JSON.stringify({...q,author:q.author||author,resume}).replace(/</g,'\\u003c');
  frame.srcdoc=player.replace('__PACK__',()=>pack)
 }
 window.addEventListener('message',e=>{
