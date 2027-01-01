@@ -139,13 +139,15 @@ body.focusMeter .knowledge-fill:after{animation:sweep .5s infinite}
 <script>window.__pack=__PACK__;
 "use strict";
 const payload=window.__pack,groups=payload.groups;
+const meta=payload.meta||{},visual=payload.visual||{};
+for(const [key,css] of [['primary','--yellow'],['secondary','--pink'],['background','--bg']])if(/^#[0-9a-f]{6}$/i.test(visual[key]))document.documentElement.style.setProperty(css,visual[key]);
 const questions=groups.flatMap(([category,rows],gi)=>rows.map(([question,...options])=>({category,gi,question,options,correct:options[0]})));
 const N=questions.length,key="aurora-ismael-quiz-v3",oldKey="aurora-ismael-quiz-v2",legacyKey="aurora-ismael-quiz-v1",audioKey="aurora-ismael-audio";
 const app=document.getElementById("app"),soundBtn=document.getElementById("sound"),fx=document.getElementById("fx");
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function shuffled(n){const a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function fresh(){return{version:3,page:"welcome",index:0,orders:questions.map(q=>shuffled(q.options.length)),answers:Array(N).fill(null)}}
+function fresh(){return{version:3,page:"welcome",index:0,orders:questions.map(q=>meta.shuffle===false?Array.from({length:q.options.length},(_,i)=>i):shuffled(q.options.length)),answers:Array(N).fill(null)}}
 function valid(s){return s&&Array.isArray(s.orders)&&s.orders.length===N&&Array.isArray(s.answers)&&s.answers.length===N&&["welcome","quiz","checkpoint","result"].includes(s.page)&&Number.isInteger(s.index)&&s.index>=0&&s.index<N&&s.orders.every((o,i)=>Array.isArray(o)&&o.length===questions[i].options.length&&new Set(o).size===o.length&&o.every(v=>Number.isInteger(v)&&v>=0&&v<o.length))&&s.answers.every((a,i)=>a===null||(Number.isInteger(a)&&a>=0&&a<questions[i].options.length))}
 function load(){return payload.resume||fresh()}
 let state=load(),review=false,muted=false,pending=false,worldPower=0,worldTarget=0;
@@ -224,7 +226,7 @@ function animateKnowledge(oldRaw,hadAnswers,done){const raw=rawAccuracy(),n=coun
  function finish(){set(raw);stats.textContent=c+" aciertos · "+(n-c)+" errores";track.setAttribute("aria-valuenow",String(Math.round(raw)));track.setAttribute("aria-valuetext",Math.round(raw)+" por ciento");done()}
  if(!duration){finish();return}let start=null;function frame(t){if(start===null)start=t;const p=Math.min(1,(t-start)/duration);set(oldRaw+variation*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(frame);else finish()}requestAnimationFrame(frame)
 }
-function renderWelcome(){app.innerHTML='<section class="welcome screen"><div class="welcome-copy"><div class="eyebrow">'+esc(payload.title)+'</div><h1>¿Cuánto conoces <span>a '+esc(payload.author)+'?</span></h1><p>'+N+' preguntas. Cada respuesta cuenta.</p><button class="pixel-btn start" id="start">Jugar &gt;</button></div>'+art+'<div class="intro-meta"><div class="meta-cell"><b>'+N+'</b><span>Preguntas</span></div><div class="meta-cell"><b>'+groups.length+'</b><span>Categorías</span></div><div class="meta-cell"><b>1</b><span>Intento por pregunta</span></div></div></section>';document.getElementById("start").onclick=()=>{sfx("start");state.page="quiz";save();render()}}
+function renderWelcome(){app.innerHTML='<section class="welcome screen"><div class="welcome-copy"><div class="eyebrow">'+esc(payload.title)+'</div><h1>¿Cuánto conoces <span>a '+esc(payload.author)+'?</span></h1><p>'+esc(meta.welcome||N+' preguntas. Cada respuesta cuenta.')+'</p><p>'+esc(meta.dedication||'')+'</p><button class="pixel-btn start" id="start">'+esc(meta.start||'Jugar >')+'</button></div>'+art+'<div class="intro-meta"><div class="meta-cell"><b>'+N+'</b><span>Preguntas</span></div><div class="meta-cell"><b>'+groups.length+'</b><span>Categorías</span></div><div class="meta-cell"><b>1</b><span>Intento por pregunta</span></div></div></section>';document.getElementById("start").onclick=()=>{sfx("start");state.page="quiz";save();render()}}
 function feedbackText(i){const a=state.answers[i];if(a===null)return"";const streak=streakAt(i);const base=a===0?'TRUE'+(streak>=3?' / RACHA ×'+streak:''):'FALSE<span class="explanation">Respuesta correcta: '+esc(questions[i].correct)+'</span>';return base+(payload.note&&i===83?'<span class="explanation">Me gusta todo, igual lo sabes</span>':'')}
 function optionClass(i,v){const a=state.answers[i];return a===null?"":v===0?" correct locked":v===a?" incorrect locked":" locked"}
 function indicator(i,v){const a=state.answers[i];return a===null?"":v===0?"✓ CORRECTA":v===a?"✕ ERROR":""}
