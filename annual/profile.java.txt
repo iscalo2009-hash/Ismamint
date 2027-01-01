@@ -1,0 +1,26 @@
+    @JavascriptInterface public void annualIdentity(String token,String user,boolean contact,String update){
+        final String me=uid();
+        if(me==null||!me.equals(user))return;
+        FirebaseFirestore db=FirebaseFirestore.getInstance();
+        String id=contact?peer():me;
+        DocumentReference profile=db.collection("ismamint_chat/private/profiles").document(id);
+        DocumentReference extra=db.collection("annualProfiles").document(id).collection("items").document("profile_0000");
+        if(update.isEmpty()){
+            profile.get().addOnSuccessListener(d->{
+                JSONObject out=d.exists()?new JSONObject(d.getData()):new JSONObject();
+                annualReply(token,me,out.toString(),true);
+            }).addOnFailureListener(e->annualReply(token,me,"null",false));
+            return;
+        }
+        if(contact)return;
+        try{
+            JSONObject data=new JSONObject(update);
+            String name=data.getString("name").trim(),bio=data.getString("bio"),photo=data.getString("photo");
+            if(name.isEmpty()||name.length()>40||bio.length()>160||photo.length()>100000||(!photo.isEmpty()&&!photo.startsWith("data:image/jpeg;base64,")))throw new JSONException("Invalid profile");
+            Map<String,Object> core=new HashMap<>();core.put("name",name);core.put("bio",bio);core.put("photo",photo);
+            Map<String,Object> row=new HashMap<>();row.put("data",data.getJSONObject("style").toString());row.put("date",new Timestamp(new Date(0)));row.put("done",false);
+            db.batch().set(profile,core).set(extra,row).commit().addOnSuccessListener(v->{
+                annualReply(token,me,"null",true);if(me.equals(uid()))profiles();
+            }).addOnFailureListener(e->annualReply(token,me,"null",false));
+        }catch(JSONException e){annualReply(token,me,"null",false);}
+    }
