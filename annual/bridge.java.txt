@@ -4,7 +4,7 @@
     }
     @JavascriptInterface public void annual(String token,String user,String path,String raw,long release){
         final String me=uid();
-        if(me==null||!me.equals(user)||!path.matches("(me|peer)/(draft|attempt|test|letter|profile|sudoku)_[0-9]{4}"))return;
+        if(me==null||!me.equals(user)||!path.matches("(me|peer)/(draft|attempt|test|profile|sudoku)_[0-9]{4}"))return;
         boolean mine=path.startsWith("me/");
         String key=path.split("/")[1];
         DocumentReference ref=FirebaseFirestore.getInstance().collection("annualProfiles").document(mine?me:peer()).collection("items").document(key);

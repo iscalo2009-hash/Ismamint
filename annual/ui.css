@@ -55,3 +55,13 @@
 #gift-studio .gs-create-hero .isma-pixel{flex:0 0 28px}
 #gift-studio .gs-row:has(.gs-create-hero)>*{min-width:0}
 .gs-simple-editor .gs-work-foot{overflow-y:auto;max-height:38dvh}
+#annualRoot:not([hidden]),#annualRoot button,#annualRoot input,#annualRoot select,#annualRoot textarea,#annualRoot label,#annualRoot p,#annualRoot summary{font-family:VT323,GamePixel,monospace;font-size:19px;line-height:1.25}
+#annualRoot .knowledge{margin:14px 4px 4px;border:1px solid #a35d91;background:#20132c;border-radius:7px;box-shadow:3px 3px #140b20}
+#annualRoot .knowledge summary{list-style:none;color:#ffa3cf}
+#annualRoot .knowledge strong{display:block;font:30px/1.25 VT323,GamePixel,monospace;color:#ffdf76}
+#annualRoot .knowledge small{display:block;margin-top:7px;color:#ffe3eb}
+#annualRoot .level{background:#483054;height:14px;margin-top:7px;overflow:hidden}
+#annualRoot .level:after{content:"";display:block;height:100%;width:var(--pct,0%);background:repeating-linear-gradient(90deg,#ffdf76 0 11px,#483054 11px 13px);transition:width .65s steps(20)}
+#annualRoot .theme:has(.knowledge[open]) .yearline{white-space:pre-wrap}
+#annualRoot nav:empty{display:none}
+@media(prefers-reduced-motion:reduce){#annualRoot .level:after{transition:none}}

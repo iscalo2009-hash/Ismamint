@@ -44,17 +44,32 @@ const prev=window.__goBack;window.__goBack=()=>{if(root.hidden)return prev?.();m
 const sk=()=> 'ismamint.sudomint.v1.'+(user||'guest');
 let sudokuTimer;
 window.annualSudokuRead=()=>localStorage.getItem(sk());
+window.annualStartSudoku=async start=>{
+ const id=user;
+ if(!id||window.annualSudokuRead())return start();
+ let data;
+ try{data=await db('me/sudoku_0000')}catch{if(id===user)alert('No se pudo comprobar tu partida guardada. Intenta de nuevo con conexión.');return}
+ if(id!==user)return;
+ const legacy=localStorage.getItem('ismamint.sudomint.v1');
+ if(data)localStorage.setItem(sk(),JSON.stringify(data));
+ else if(legacy&&confirm('¿La partida anterior de Sudoku es tuya?')){window.annualSudokuSave(legacy);localStorage.removeItem('ismamint.sudomint.v1')}
+ start()
+};
 window.annualSudokuSave=raw=>{
  localStorage.setItem(sk(),raw);clearTimeout(sudokuTimer);
- if(user)sudokuTimer=setTimeout(()=>{if(raw.length<800000)db('me/sudoku_0000',JSON.parse(raw)).catch(()=>note('Sudoku guardado solo en este dispositivo.'))},1500)
+ if(user)sudokuTimer=setTimeout(()=>backupSudoku(raw),1800)
 };
-window.annualSession=id=>{if(user===id)return;clearTimeout(sudokuTimer);close();user=id||'';year=yr();window.IsmaSudomint?.reset()};
-function stats(data){
- const all=Object.values(data?.stats||{}),best=all.map(x=>x.best).filter(x=>x>0);
- return all.reduce((a,x)=>a+x.wins,0)+' victorias · '+Object.keys(data?.daily||{}).length+' diarios'+(best.length?' · Mejor tiempo sin ayudas: '+Math.floor(Math.min(...best))+' s':'')
+let lastBackup='';
+function backupSudoku(raw){
+ const id=user;if(!id||!raw||lastBackup===id+raw)return;
+ if(new Blob([raw]).size>=900000){console.warn('Sudomint: copia local, excede el tamaño remoto');return}
+ db('me/sudoku_0000',JSON.parse(raw)).then(()=>{if(id===user)lastBackup=id+raw}).catch(()=>console.warn('Sudomint: copia local pendiente'))
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)backupSudoku(window.annualSudokuRead())});
+window.addEventListener('online',()=>backupSudoku(window.annualSudokuRead()));
+window.annualSession=id=>{if(user===id)return;clearTimeout(sudokuTimer);close();user=id||'';year=yr();window.IsmaSudomint?.reset()};
 async function profile(){
- const e=screen(peer?'Perfil':'Mi perfil'),side=peer?'peer':'me';
+ const e=screen(peer?'Perfil':'Mi perfil',close),side=peer?'peer':'me';
  const [identity,p]=await Promise.all([db(side+'/identity'),db(side+'/profile_0000').then(v=>v||{})]);if(e!==epoch)return;
  const person=identity||{},display=person.name||who;
  let b=card('');b.replaceChildren();b.className='theme';
@@ -66,7 +81,7 @@ async function profile(){
  portrait();
  const title=el('h3',display);title.className='who';const mood=el('p',p.status||'');mood.className='mood';
  b.append(banner,pic,title,mood,el('p',person.bio||p.about||''));
- const links=el('nav');b.append(links);action(links,'Tests anuales',home);
+ const links=el('nav');b.append(links);const details=el('details');details.className='knowledge';const header=el('summary','Conocimiento sobre '+(peer?author:other));details.append(header);b.append(details);const meter=el('strong','Consultando…');header.append(meter);const bar=el('div');bar.className='level';header.append(bar);
  if(peer)action(links,'Archivos y chat',()=>{close();window.chatExtras()});
  if(!peer){
  const d=el('details');d.append(el('summary','Editar perfil'));main.append(d);
@@ -84,28 +99,25 @@ async function profile(){
  file.onchange=async()=>{if(!file.files.length)return;save.disabled=true;try{photo=await window.annualPhoto(file.files[0]);portrait()}catch{note('No se pudo preparar la imagen.')}finally{save.disabled=false}};
  action(d,'Quitar foto',()=>{photo='';portrait()});
  }
- if(!peer){
- let game=card('Sudomint'),local=window.annualSudokuRead();
- game.append(el('p',stats(JSON.parse(local||'null'))));
- const old=localStorage.getItem('ismamint.sudomint.v1');
- if(old&&!local)action(game,'Importar partida anterior de este dispositivo',()=>{if(confirm('¿Esta partida es tuya?')){window.annualSudokuSave(old);localStorage.removeItem('ismamint.sudomint.v1');window.IsmaSudomint.reset();profile()}});
- action(game,'Guardar copia en Firebase',async()=>{const data=window.annualSudokuRead();if(!data)throw Error('Sin partida local');await db('me/sudoku_0000',JSON.parse(data));note('Copia guardada')});
- action(game,'Recuperar copia de Firebase',async()=>{let data=await db('me/sudoku_0000');if(data&&confirm(stats(data)+' ¿Reemplazar los datos locales?')){window.annualSudokuSave(JSON.stringify(data));window.IsmaSudomint.reset();profile()}else if(!data)note('Sin copia')})
+ let found=false,unavailable=false;
+ for(let y=yr();y>=2027;y--){
+ const attempt=await db(side+'/attempt_'+y).catch(()=>{unavailable=true;return null});
+ if(e!==epoch)return;
+ if(!attempt?.done||!attempt.state?.answers?.length)continue;
+ const n=attempt.state.answers.length,pct=Math.round(attempt.score*1000/n)/10;
+ if(!found){
+ meter.textContent=pct.toLocaleString('es-CO')+'%';
+ bar.style.setProperty('--pct',pct+'%');
+ header.append(el('small',attempt.score+' de '+n+' aciertos · '+y+'  ▾'));found=true;
  }
- await historyPanel(side,e)
-}
-async function historyPanel(side,e){
- const b=card('Historial oficial'),years=Array.from({length:Math.max(1,yr()-2026)},(_,i)=>2027+i);
- for(const y of years.reverse()){
- const a=await db(side+'/attempt_'+y).catch(()=>null);if(epoch!==e)return;
- if(a?.done){const row=el('p',y+' · '+a.score+' de '+a.state.answers.length+' · '+Math.round(a.score*100/a.state.answers.length)+'%\n'+a.summary.join('\n'));row.className='yearline';b.append(row)}
+ const row=el('p',y+' · '+pct+'%\n'+attempt.summary.join('\n'));row.className='yearline';details.append(row)
  }
- if(!b.querySelector('p'))b.append(el('p','Sin resultados disponibles'))
+ if(!found){meter.textContent=unavailable?'Sin resultado disponible':'Sin evaluar';details.append(el('p','Aún no hay resultados oficiales disponibles.'))}
 }
 function home(){
- const e=screen('Tests anuales',close);if(!user){note('Inicia sesión en el chat para continuar.');return}
- const nav=el('nav');main.append(nav);action(nav,'Mi perfil',()=>{peer=false;who=author;return profile()});action(nav,'Historial',()=>{let n=screen('Mis resultados');return historyPanel('me',n)});
- const select=el('select');select.setAttribute('aria-label','Año de la edición');for(let y=yr()+1;y>=2027;y--){const op=el('option',String(y));op.selected=y===year;select.append(op)}select.onchange=()=>{year=+select.value;home()};main.append(select);
+ const e=screen('¿Cuánto me conoces?',close);if(!user){note('Inicia sesión en el chat para continuar.');return}
+ year=Math.min(year,yr());
+ const select=el('select');select.setAttribute('aria-label','Año de la edición');for(let y=yr();y>=2027;y--){const op=el('option',String(y));op.selected=y===year;select.append(op)}select.onchange=()=>{year=+select.value;home()};main.append(select);
  const b=card('Edición '+year),y=year;b.className='edition';
  if(y>yr())b.append(el('p','Se abre el 1 de enero a medianoche, hora de Colombia.'));
  else{
@@ -119,14 +131,12 @@ function home(){
  }
  action(b,a?.done?'Ver resultado oficial':a?'Continuar':'Jugar',()=>play(q,a?.state,!a?.done));if(a?.done)action(b,'Practicar sin cambiar la nota',()=>play(q,null,false))}
  }).catch(err=>{if(e===epoch)b.querySelector('p').textContent=err.message});
- db('peer/letter_'+y).then(l=>{if(l&&e===epoch){const c=card('Cápsula de '+y);c.append(el('p',l.text));if(/^data:(image\/(png|jpeg|webp)|audio\/(mpeg|mp4|ogg));base64,/.test(l.attachment)){const m=el(l.attachment.startsWith('data:image')?'img':'audio');m.src=l.attachment;m.controls=true;c.append(m)}}}).catch(()=>{})
  }
- action(b,'Crear o editar mi test',()=>edit(y));action(b,'Ver el resultado de mi pareja',()=>{let n=screen('Resultados de mi pareja');return historyPanel('peer',n)});
- const box=card('Cápsula para enero de '+(yr()+1));let letter='',attachment='';
- const media=el('input');media.type='file';media.accept='image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/ogg';box.append(el('p','Foto o audio opcional · hasta 550 KB'),media);
- media.onchange=()=>{attachment='';const f=media.files[0];if(!f)return;if(f.size>550000||!media.accept.split(',').includes(f.type)){media.value='';note('Usa una foto o un audio de hasta 550 KB.');return}const reader=new FileReader();reader.onload=()=>attachment=reader.result;reader.readAsDataURL(f)};
- field(box,'Carta para tu pareja','',v=>letter=v,true);
- action(box,'Sellar carta',async()=>{if((letter.trim()||attachment)&&confirm('Una vez sellada no podrás cambiarla.')){await db('me/letter_'+(yr()+1),{text:letter,attachment},unlock(yr()+1));note('Carta sellada')}})
+}
+function creator(){
+ screen('Crear un test',close);
+ const box=card('Para '+other);
+ for(const y of [yr(),yr()+1])action(box,'Edición '+y,()=>edit(y));
 }
 async function openAnnual(view,tests=false){
  window.annualSession(uid());if(!user){home();return}
@@ -135,10 +145,11 @@ async function openAnnual(view,tests=false){
  const [a,b]=await Promise.all([db('me/identity'),db('peer/identity')]);
  if(e!==epoch)return;
  author=a?.name||(user===A?'Aurora':'Ismael');other=b?.name||(user===A?'Ismael':'Aurora');
- peer=view;who=view?other:author;if(tests)home();else await profile()
+ peer=view;who=view?other:author;if(tests==='creator')creator();else if(tests)home();else await profile()
  }catch(err){note(err.message)}
 }
 window.annualOpen=openAnnual;
+document.getElementById('annualCreator').onclick=()=>openAnnual(false,'creator');
 document.getElementById('annualMenu').onclick=()=>openAnnual(false,true);
 document.getElementById('chat-profile-menu').onclick=()=>{if(!uid()){document.querySelector('[data-root=chat]')?.click();return}openAnnual(false)};
 let lastPanel='';
@@ -158,7 +169,7 @@ function validate(q){
  const total=q.groups.reduce((n,g)=>n+g[1].length,0);if(total>150)throw Error('Máximo 150 preguntas.')
 }
 async function edit(y){
- const e=screen('Mi test · '+y),key='me/draft_'+y,local='annual:'+user+':'+y;
+ const e=screen('Mi test · '+y,creator),key='me/draft_'+y,local='annual:'+user+':'+y;
  const existing=await db('me/test_'+y);
  if(epoch!==e)return;
  if(existing){const cardView=card(existing.title);cardView.append(el('p','Edición publicada para '+other+'. Las respuestas ya están fijas.'));action(cardView,'Ver mi test',()=>play(existing,null,false,()=>edit(y)));return}
@@ -167,7 +178,7 @@ async function edit(y){
  let selected=0,idx=0;
  const save=()=>localStorage.setItem(local,JSON.stringify(q));
  function draw(){
- screen('Mi test · '+y);
+ screen('Mi test · '+y,creator);
  const box=card('Para '+other);
  q.author=author;
  
@@ -203,7 +214,7 @@ async function edit(y){
  for(const [delta,t] of [[-1,'Subir pregunta'],[1,'Bajar pregunta']])if(rows[idx+delta])action(reorder,t,()=>{[rows[idx],rows[idx+delta]]=[rows[idx+delta],rows[idx]];idx+=delta;save();draw()});
  if(idx||selected)requestAnimationFrame(()=>b.scrollIntoView({block:'start'}));
  action(main,'Probar test',()=>{save();play(q,null,false,()=>edit(y))});
- action(main,'Publicar para '+other,async()=>{validate(q);save();if(confirm('Solo una publicación por año. No podrás editar la edición publicada. ¿Continuar?')){await db('me/test_'+y,q,unlock(y));home();note('Publicado para '+other)}});
+ action(main,'Publicar para '+other,async()=>{validate(q);save();if(confirm('Solo una publicación por año. No podrás editar la edición publicada. ¿Continuar?')){await db('me/test_'+y,q,unlock(y));creator();note('Publicado para '+other)}});
  }
  draw()
 }
