@@ -29,6 +29,6 @@
       allow create: if own() && validItem() && (item in ['profile_0000','sudoku_0000']
         || item.matches('draft_[0-9]{4}') || (testItem() && validTestDate()) || attemptItem());
       allow update: if own() && validItem() && (item in ['profile_0000','sudoku_0000']
-        || item.matches('draft_[0-9]{4}') || (attemptItem() && !resource.data.done));
+        || item.matches('draft_[0-9]{4}') || (attemptItem() && !resource.data.done) || (testItem() && request.time < resource.data.date && validTestDate()));
       allow list, delete: if false;
     }
