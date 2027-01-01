@@ -82,7 +82,7 @@ async function profile(){
  const title=el('h3',display);title.className='who';const mood=el('p',p.status||'');mood.className='mood';
  b.append(banner,pic,title,mood,el('p',person.bio||p.about||''));
  const links=el('nav');b.append(links);const details=el('details');details.className='knowledge';const header=el('summary','Conocimiento sobre '+(peer?author:other));details.append(header);b.append(details);const meter=el('strong','Consultando…');header.append(meter);const bar=el('div');bar.className='level';header.append(bar);
- if(peer)action(links,'Archivos y chat',()=>{close();window.chatExtras()});
+ if(peer){action(links,'Archivos y chat',()=>{close();window.chatExtras()});action(links,'Tests anuales',()=>home())}
  if(!peer){
  const d=el('details');d.append(el('summary','Editar perfil'));main.append(d);
  const name=field(d,'Nombre',display,()=>{});name.maxLength=40;
@@ -136,7 +136,7 @@ function home(){
 function creator(){
  screen('Crear un test',close);
  const box=card('Para '+other);
- for(const y of [yr(),yr()+1])action(box,'Edición '+y,()=>edit(y));
+ for(const y of (new Date().getTime()<Date.UTC(yr(),1,1,5)?[yr(),yr()+1]:[yr()+1]))action(box,'Edición '+y,()=>edit(y));
 }
 async function openAnnual(view,tests=false){
  window.annualSession(uid());if(!user){home();return}
@@ -150,6 +150,27 @@ async function openAnnual(view,tests=false){
 }
 window.annualOpen=openAnnual;
 document.getElementById('annualCreator').onclick=()=>openAnnual(false,'creator');
+const pending=el('div');pending.id='annualPending';pending.hidden=true;
+const notice=el('div');notice.id='annualNotice';notice.hidden=true;document.body.append(notice);
+const ns=el('style');ns.textContent='#annualPending{margin:12px 0;padding:14px;border:2px solid #a45886;background:#2c1938;color:#ffda70}#annualNotice:not([hidden]){position:fixed;inset:0;z-index:2147483629;display:grid;place-items:center;background:#100919dd;padding:20px}#annualNotice article{max-width:480px;padding:24px;background:#2c1938;border:2px solid #a45886;color:#ffda70;text-align:center;font:18px/1.5 GamePixel,monospace}#annualNotice button,#annualPending button{display:block;width:100%;margin:10px 0;padding:12px;background:#ffda70;color:#271430;border:2px solid #a45886;border-radius:4px;font:inherit}';document.head.append(ns);
+let checking=false;
+async function refreshPending(){
+ if(checking)return;checking=true;
+ try{
+ window.annualSession(uid());const me=user;
+ const panel=document.querySelector('section.panel.on');
+ if(!me||!panel||panel.id!=='p0'){pending.hidden=true;return}
+ if(pending.parentElement!==panel)panel.prepend(pending);
+ const y=yr(),[q,a]=await Promise.all([db('peer/test_'+y),db('me/attempt_'+y)]);
+ if(me!==user)return;
+ pending.hidden=!q||!!a?.done;if(pending.hidden){notice.hidden=true;return}
+ const go=()=>{notice.hidden=true;year=y;openAnnual(false,true)};
+ pending.replaceChildren(el('h3','Test anual · '+y),el('p',q.title));action(pending,a?'Continuar test':'Comenzar test',go);
+ const seen='annual-notice:'+me+':'+y;
+ if(!localStorage.getItem(seen)&&root.hidden){const box=el('article');box.append(el('h2','¡Nuevo test anual!'),el('p',q.title));action(box,'Comenzar',go);action(box,'Más tarde',()=>{notice.hidden=true});notice.replaceChildren(box);notice.hidden=false;localStorage.setItem(seen,'1')}
+ }catch(e){console.warn('Test anual',e.message)}finally{checking=false}
+}
+setInterval(refreshPending,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPending()});
 document.getElementById('annualMenu').onclick=()=>openAnnual(false,true);
 document.getElementById('chat-profile-menu').onclick=()=>{if(!uid()){document.querySelector('[data-root=chat]')?.click();return}openAnnual(false)};
 let lastPanel='';
@@ -172,8 +193,9 @@ async function edit(y){
  const e=screen('Mi test · '+y,creator),key='me/draft_'+y,local='annual:'+user+':'+y;
  const existing=await db('me/test_'+y);
  if(epoch!==e)return;
+ if(!existing&&y===yr()&&Date.now()>=Date.UTC(y,1,1,5)){note('La creación de esta edición cerró el 31 de enero.');return}
  if(existing){const cardView=card(existing.title);cardView.append(el('p','Edición publicada para '+other+'. Las respuestas ya están fijas.'));action(cardView,'Ver mi test',()=>play(existing,null,false,()=>edit(y)));return}
- let q=JSON.parse(localStorage.getItem(local)||'null')||await db(key)||{title:'Edición '+y,author,groups:[['Sobre mí',[['','','']]]],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill('')};
+ let q=JSON.parse(localStorage.getItem(local)||'null')||await db(key)||{title:'Edición '+y,author,groups:[['',[['','','']]]],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill('')};
  if(e!==epoch)return;
  let selected=0,idx=0;
  const save=()=>localStorage.setItem(local,JSON.stringify(q));
@@ -185,14 +207,7 @@ async function edit(y){
  field(box,'Título',q.title,v=>q.title=v);
  box.append(el('p','Los cambios se guardan en este dispositivo.'));
  action(box,'Guardar borrador en Firebase',async()=>{save();await db(key,q);note('Borrador sincronizado')});
- const file=el('input');file.type='file';file.accept='.html,text/html';box.append(el('p','Importar el HTML original del test'),file);
- file.onchange=async()=>{try{
- const f=file.files[0];if(!f||f.size>600000)throw Error();
- const html=await f.text(),read=name=>JSON.parse(html.split('const '+name+'=')[1]?.split(';\n')[0]||'null');
- const imported={author,title:q.title,groups:JSON.parse(html.split('const groups = ')[1].split(';\nconst questions=')[0]),categoryMessages:read('categoryMessages'),globalMessages:read('globalMessages'),note:true};
- validate(imported);if(confirm('¿Reemplazar el borrador con el test importado?')){q=imported;selected=idx=0;save();draw()}
- }catch{note('No se pudo importar. Elige el HTML del test original.')}}
- if(y>2027)action(box,'Duplicar la edición anterior',async()=>{const old=await db('me/test_'+(y-1));if(!old)throw Error('No hay edición anterior');if(confirm('¿Reemplazar este borrador?')){q={...old,title:'Edición '+y};selected=idx=0;save();draw()}});
+ box.append(el('p','Crea tus propias categorías y preguntas desde cero. La interfaz del test se aplica automáticamente.'));
  const b=card('Preguntas'),select=el('select');q.groups.forEach(([name,rows],i)=>{const o=el('option',name+' · '+rows.length);o.selected=selected===i;select.append(o)});select.onchange=()=>{selected=select.selectedIndex;idx=0;draw()};b.append(select);
  const group=q.groups[selected],rows=group[1],row=rows[idx];
  field(b,'Categoría',group[0],v=>group[0]=v);
@@ -214,7 +229,7 @@ async function edit(y){
  for(const [delta,t] of [[-1,'Subir pregunta'],[1,'Bajar pregunta']])if(rows[idx+delta])action(reorder,t,()=>{[rows[idx],rows[idx+delta]]=[rows[idx+delta],rows[idx]];idx+=delta;save();draw()});
  if(idx||selected)requestAnimationFrame(()=>b.scrollIntoView({block:'start'}));
  action(main,'Probar test',()=>{save();play(q,null,false,()=>edit(y))});
- action(main,'Publicar para '+other,async()=>{validate(q);save();if(confirm('Solo una publicación por año. No podrás editar la edición publicada. ¿Continuar?')){await db('me/test_'+y,q,unlock(y));creator();note('Publicado para '+other)}});
+ action(main,'Publicar para '+other,async()=>{if(y===yr()&&Date.now()>=Date.UTC(y,1,1,5))throw Error('La edición actual cerró el 31 de enero.');validate(q);save();if(confirm('Solo una publicación por año. No podrás editar la edición publicada. ¿Continuar?')){await db('me/test_'+y,q,unlock(y));creator();note('Publicado para '+other)}});
  }
  draw()
 }
