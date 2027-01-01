@@ -1,0 +1,19 @@
+    @JavascriptInterface public String annualUser(){return uid();}
+    private void annualReply(String token,String owner,String data,boolean ok){
+        main.post(()->{if(!destroyed&&owner.equals(uid()))web.evaluateJavascript("window.annualReply("+JSONObject.quote(token)+","+JSONObject.quote(data)+","+ok+")",null);});
+    }
+    @JavascriptInterface public void annual(String token,String user,String path,String raw,long release){
+        final String me=uid();
+        if(me==null||!me.equals(user)||!path.matches("(me|peer)/(draft|attempt|test|letter|profile|sudoku)_[0-9]{4}"))return;
+        boolean mine=path.startsWith("me/");
+        String key=path.split("/")[1];
+        DocumentReference ref=FirebaseFirestore.getInstance().collection("annualProfiles").document(mine?me:peer()).collection("items").document(key);
+        if(raw.isEmpty()){
+            ref.get().addOnSuccessListener(d->annualReply(token,me,d.exists()?d.getString("data"):"null",true))
+              .addOnFailureListener(e->annualReply(token,me,"null",false));
+        }else if(mine){
+            Map<String,Object> row=new HashMap<>();row.put("data",raw);row.put("date",new Timestamp(new Date(release)));row.put("done",key.startsWith("attempt_")&&new JSONObjectSafe(raw).done);
+            ref.set(row).addOnSuccessListener(v->annualReply(token,me,"null",true)).addOnFailureListener(e->annualReply(token,me,"null",false));
+        }
+    }
+    private static final class JSONObjectSafe {boolean done; JSONObjectSafe(String raw){try{done=new JSONObject(raw).optBoolean("done");}catch(Exception ignored){}}}

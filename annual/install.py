@@ -1,0 +1,21 @@
+from pathlib import Path
+import sys,json,subprocess
+base=Path(__file__).parent
+root=Path(sys.argv[1])/'app/src/main'
+assets=root/'assets'
+def edit(p,a,b):
+ s=p.read_text()
+ assert s.count(a)==1,a
+ p.write_text(s.replace(a,b))
+edit(root/'java/com/example/ChatManager.java','    private String uid()', (base/'bridge.java.txt').read_text()+'\n    private String uid()')
+edit(assets/'chat.js','sheet.append(pic);','''sheet.append(pic);button('Perfil, estadísticas y tests',()=>{closeSheet();window.annualOpen(peerView,name(id),name(other()),name(uid))});''')
+edit(assets/'chat.js','uid=id;','uid=id;window.annualSession?.(uid);')
+game=assets/'games-hub.js'
+edit(game,'localStorage.getItem(key)','window.annualSudokuRead()')
+edit(game,'localStorage.setItem(key,d.raw)','window.annualSudokuSave(d.raw)')
+edit(game,'window.IsmaSudomint={enter,leave,back};','window.IsmaSudomint={enter,leave,back,reset(){leave();frame?.remove();frame=null;ready=false;}};')
+edit(assets/'index.html','<script src="games-hub.js"></script>','<script src="games-hub.js"></script><script src="annual.js"></script>')
+edit(assets/'index.html','<button class="game-cover sudo" id="openSudomint"', '<button class="btn" id="annualMenu" style="grid-column:1/-1">TEST ANUAL</button><button class="game-cover sudo" id="openSudomint"')
+player=(base/'player.html').read_text()
+(assets/'annual.js').write_text((base/'hub.js').read_text().replace('null/*PLAYER*/',json.dumps(player,ensure_ascii=False)))
+for f in ['annual.js','games-hub.js','chat.js']:subprocess.run(['node','--check',assets/f],check=True)

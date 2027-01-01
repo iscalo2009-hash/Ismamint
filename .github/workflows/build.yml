@@ -95,6 +95,9 @@ jobs:
           python3 "$GITHUB_WORKSPACE/sudomint/heartmint-back.py" "$PROJECT_DIR"
           node --check "$PROJECT_DIR/app/src/main/assets/heartmint-v2-host.js"
 
+      - name: Integrar perfiles y tests anuales
+        run: python3 "$GITHUB_WORKSPACE/annual/install.py" "$PROJECT_DIR"
+
       - name: Create debug keystore
         shell: bash
         run: |
