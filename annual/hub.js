@@ -210,6 +210,19 @@ async function edit(y){
  for(const [k,label] of [['welcome','Mensaje de bienvenida'],['dedication','Dedicatoria'],['start','Texto del botón de inicio']])field(box,label,q.meta[k],v=>q.meta[k]=v,true);
  const visual=el('details');visual.append(el('summary','Diseño del test'));main.append(visual);
  for(const [k,label,def] of [['primary','Color principal','#ffda70'],['secondary','Color secundario','#ff94c7'],['background','Fondo','#191324']]){const c=field(visual,label,q.visual[k]||def,v=>q.visual[k]=v);c.type='color'}
+ for(const [k,label,options] of [
+ ['scene','Escenario',[['auto','Automático'],['city','Ciudad'],['space','Espacio'],['sunset','Atardecer'],['night','Noche']]],
+ ['seal','Estilo del sello',[['solid','Clásico'],['double','Doble'],['dashed','Discontinuo']]],
+ ['meterStyle','Medidor',[['pixel','Segmentado'],['smooth','Continuo']]],
+ ['sound','Sonidos',[['classic','Original'],['soft','Suave'],['arcade','Arcade'],['silent','Silencio']]],
+ ['speed','Velocidad',[['normal','Normal'],['fast','Rápida']]],
+ ['motion','Intensidad',[['normal','Normal'],['low','Reducida']]]]){
+ const l=el('label',label),sel=el('select');for(const [v,t] of options){const o=el('option',t);o.value=v;o.selected=(q.visual[k]||options[0][0])===v;sel.append(o)}sel.onchange=()=>{q.visual[k]=sel.value;save();preview()};l.append(sel);visual.append(l)}
+ for(const [k,label,def] of [['correctColor','Sello correcto','#62ef8c'],['wrongColor','Sello incorrecto','#ff626f'],['meter','Color del medidor','#ffe36b']]){const c=field(visual,label,q.visual[k]||def,v=>{q.visual[k]=v;preview()});c.type='color'}
+ for(const [k,label,def] of [['correctText','Texto correcto','TRUE'],['wrongText','Texto incorrecto','FALSE']])field(visual,label,q.visual[k]||def,v=>{q.visual[k]=v;preview()}).maxLength=16;
+ const demo=el('div');demo.style.cssText='padding:18px;text-align:center;background:#1b1227;border:2px solid #a45886';visual.append(demo);
+ function preview(){demo.replaceChildren();const stamp=el('strong',q.visual.correctText||'TRUE');stamp.style.cssText='display:inline-block;padding:8px;border:4px '+(q.visual.seal||'solid')+' '+(q.visual.correctColor||'#62ef8c')+';color:'+(q.visual.correctColor||'#62ef8c');const meter=el('div');meter.style.cssText='height:16px;margin-top:14px;background:#483054';const fill=el('div');fill.style.cssText='height:100%;width:72%;background:'+(q.visual.meter||'#ffe36b');meter.append(fill);demo.append(stamp,meter);if(q.visual.motion!=='low')stamp.animate?.([{transform:'scale(1.4)',opacity:.3},{transform:'scale(1)',opacity:1}],{duration:220})}
+ preview();
  const random=el('input');random.type='checkbox';random.checked=q.meta.shuffle!==false;random.onchange=()=>{q.meta.shuffle=random.checked;save()};const randomLabel=el('label','Mezclar respuestas');randomLabel.append(random);visual.append(randomLabel);
  if(y>2027)action(visual,'Usar diseño de mi edición anterior',async()=>{const old=await db('me/test_'+(y-1));if(!old)throw Error('No hay edición anterior');q.visual={...old.visual};save();draw()});
  if(y>2027)action(box,'Reutilizar mi test anterior',async()=>{const old=await db('me/test_'+(y-1));if(!old)throw Error('No hay edición anterior');if(confirm('¿Reemplazar el borrador?')){q=JSON.parse(JSON.stringify(old));selected=idx=0;save();draw()}});box.append(el('p','Cada pregunta vale un punto. Las opciones se mezclan al responder.'));
