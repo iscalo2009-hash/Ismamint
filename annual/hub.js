@@ -184,7 +184,7 @@ new MutationObserver(()=>{
 }).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
 function validate(q){
  const valid=s=>typeof s==='string'&&s.trim()&&s.length<=500;
- if(!valid(q.title)||!valid(q.author)||!q.groups.length||q.groups.length>10||q.categoryMessages.length!==11||q.globalMessages.length!==22||![...q.categoryMessages,...q.globalMessages].every(s=>typeof s==='string'&&s.length<=500))throw Error('Revisa título, categorías y mensajes.');
+ if(!valid(q.title)||!valid(q.author)||!q.groups.length||q.groups.length>50||q.categoryMessages.length!==11||q.globalMessages.length!==22||![...q.categoryMessages,...q.globalMessages].every(s=>typeof s==='string'&&s.length<=500))throw Error('Revisa título, categorías y mensajes.');
  for(const [label,rows] of q.groups){
  if(!valid(label)||!rows.length)throw Error('Falta el nombre o una pregunta de categoría.');
  for(const row of rows)if(row.length<3||row.length>5||!row.every(valid)||new Set(row.slice(1).map(x=>x.trim().toLowerCase())).size!==row.length-1)throw Error('Revisa las opciones de '+row[0]+'. Deben ser distintas y estar completas.')
@@ -197,28 +197,36 @@ async function edit(y){
  if(epoch!==e)return;
  if(!existing&&y===yr()&&Date.now()>=Date.UTC(y,1,1,5)){note('La creación de esta edición cerró el 31 de enero.');return}
  if(existing){const cardView=card(existing.title);cardView.append(el('p','Edición publicada para '+other+'. Las respuestas ya están fijas.'));action(cardView,'Ver mi test',()=>play(existing,null,false,()=>edit(y)));return}
- let q=JSON.parse(localStorage.getItem(local)||'null')||await db(key)||{title:'Edición '+y,author,groups:[['',[['','','']]]],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill('')};
+ let q=JSON.parse(localStorage.getItem(local)||'null')||await db(key)||{title:'Edición '+y,author,groups:[],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill('')};
  if(e!==epoch)return;
  let selected=0,idx=0;
  const save=()=>localStorage.setItem(local,JSON.stringify(q));
  function draw(){
  screen('Mi test · '+y,creator);
  const box=card('Para '+other);
- q.author=author;
+ q.author=author;q.meta=q.meta||{};q.visual=q.visual||{};q.feedback=q.feedback||{};
  
- field(box,'Título',q.title,v=>q.title=v);box.append(el('p','Cada pregunta vale un punto. Las opciones se mezclan al responder.'));
+ field(box,'Título',q.title,v=>q.title=v);
+ for(const [k,label] of [['welcome','Mensaje de bienvenida'],['dedication','Dedicatoria'],['start','Texto del botón de inicio']])field(box,label,q.meta[k],v=>q.meta[k]=v,true);
+ const visual=el('details');visual.append(el('summary','Diseño del test'));main.append(visual);
+ for(const [k,label,def] of [['primary','Color principal','#ffda70'],['secondary','Color secundario','#ff94c7'],['background','Fondo','#191324']]){const c=field(visual,label,q.visual[k]||def,v=>q.visual[k]=v);c.type='color'}
+ const random=el('input');random.type='checkbox';random.checked=q.meta.shuffle!==false;random.onchange=()=>{q.meta.shuffle=random.checked;save()};const randomLabel=el('label','Mezclar respuestas');randomLabel.append(random);visual.append(randomLabel);
+ if(y>2027)action(visual,'Usar diseño de mi edición anterior',async()=>{const old=await db('me/test_'+(y-1));if(!old)throw Error('No hay edición anterior');q.visual={...old.visual};save();draw()});
+ if(y>2027)action(box,'Reutilizar mi test anterior',async()=>{const old=await db('me/test_'+(y-1));if(!old)throw Error('No hay edición anterior');if(confirm('¿Reemplazar el borrador?')){q=JSON.parse(JSON.stringify(old));selected=idx=0;save();draw()}});box.append(el('p','Cada pregunta vale un punto. Las opciones se mezclan al responder.'));
  box.append(el('p','Los cambios se guardan en este dispositivo.'));
  action(box,'Guardar borrador en Firebase',async()=>{save();await db(key,q);note('Borrador sincronizado')});
  box.append(el('p','Crea tus propias categorías y preguntas desde cero. La interfaz del test se aplica automáticamente.'));
- const b=card('Preguntas'),select=el('select');q.groups.forEach(([name,rows],i)=>{const o=el('option',name+' · '+rows.length);o.selected=selected===i;select.append(o)});select.onchange=()=>{selected=select.selectedIndex;idx=0;draw()};b.append(select);
+ const b=card('Preguntas');if(!q.groups.length){action(b,'+ Crear categoría',()=>{q.groups.push(['',[['','','']]]);save();draw()});main.oninput=save;return}const select=el('select');q.groups.forEach(([name,rows],i)=>{const o=el('option',name+' · '+rows.length);o.selected=selected===i;select.append(o)});select.onchange=()=>{selected=select.selectedIndex;idx=0;draw()};b.append(select);
  const group=q.groups[selected],rows=group[1],row=rows[idx];
  field(b,'Categoría',group[0],v=>group[0]=v);
  const nav=el('nav');b.append(nav);
- if(q.groups.length<10)action(nav,'+ Categoría',()=>{selected=q.groups.push(['Nueva categoría',[['','','']]])-1;idx=0;save();draw()});
- if(q.groups.length>1)action(nav,'Eliminar categoría',()=>{if(confirm('¿Eliminar toda la categoría?')){q.groups.splice(selected,1);selected=idx=0;save();draw()}});
+ if(q.groups.length<50)action(nav,'+ Categoría',()=>{selected=q.groups.push(['Nueva categoría',[['','','']]])-1;idx=0;save();draw()});
+ if(q.groups.length>0)action(nav,'Eliminar categoría',()=>{if(confirm('¿Eliminar toda la categoría?')){q.groups.splice(selected,1);selected=idx=0;save();draw()}});
  for(const [delta,t] of [[-1,'Subir categoría'],[1,'Bajar categoría']])if(q.groups[selected+delta])action(nav,t,()=>{[q.groups[selected],q.groups[selected+delta]]=[q.groups[selected+delta],q.groups[selected]];selected+=delta;save();draw()});
+ action(nav,'Duplicar categoría',()=>{if(q.groups.length>=50)throw Error('Máximo 50 categorías');q.groups.splice(selected+1,0,JSON.parse(JSON.stringify(group)));selected++;idx=0;save();draw()});
  const list=el('select');rows.forEach((r,i)=>{const o=el('option',(i+1)+'. '+r[0]);o.selected=i===idx;list.append(o)});list.onchange=()=>{idx=list.selectedIndex;draw()};b.append(list);
- row.forEach((v,j)=>field(b,j===0?'Pregunta':j===1?'Correcta':'Incorrecta '+(j-1),v,t=>row[j]=t));
+ row.forEach((v,j)=>{field(b,j===0?'Pregunta':'Opción '+String.fromCharCode(64+j)+(j===1?' · Correcta':''),v,t=>row[j]=t);if(j>1)action(b,'Marcar opción '+String.fromCharCode(64+j)+' como correcta',()=>{[row[1],row[j]]=[row[j],row[1]];save();draw()})});
+ const feedbackKey=row[0];field(b,'Mensaje después de responder',q.feedback[feedbackKey]||'',v=>q.feedback[feedbackKey]=v,true);
  const opts=el('nav');b.append(opts);
  if(row.length<5)action(opts,'+ Opción',()=>{row.push('');save();draw()});
  if(row.length>3)action(opts,'Quitar última',()=>{row.pop();save();draw()});
