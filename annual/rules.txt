@@ -5,6 +5,14 @@
       function own() { return pair() && owner == request.auth.uid; }
       function testItem() { return item.matches('test_[0-9]{4}'); }
       function attemptItem() { return item.matches('attempt_[0-9]{4}'); }
+      function validTestDate() {
+        let y = int(item.split('_')[1]);
+        let release = timestamp.date(y, 1, 1) + duration.value(5, 'h');
+        let cutoff = timestamp.date(y, 2, 1) + duration.value(5, 'h');
+        return y >= 2027 && request.resource.data.date == release
+          && request.time < cutoff
+          && request.time >= timestamp.date(y - 1, 1, 1) + duration.value(5, 'h');
+      }
       function validItem() {
         return request.resource.data.keys().hasOnly(['data','date','done'])
           && request.resource.data.data is string
@@ -19,7 +27,7 @@
         || (testItem() && (resource == null || request.time >= resource.data.date))
       ));
       allow create: if own() && validItem() && (item in ['profile_0000','sudoku_0000']
-        || item.matches('draft_[0-9]{4}') || testItem() || attemptItem());
+        || item.matches('draft_[0-9]{4}') || (testItem() && validTestDate()) || attemptItem());
       allow update: if own() && validItem() && (item in ['profile_0000','sudoku_0000']
         || item.matches('draft_[0-9]{4}') || (attemptItem() && !resource.data.done));
       allow list, delete: if false;
