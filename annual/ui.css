@@ -65,3 +65,13 @@
 #annualRoot .theme:has(.knowledge[open]) .yearline{white-space:pre-wrap}
 #annualRoot nav:empty{display:none}
 @media(prefers-reduced-motion:reduce){#annualRoot .level:after{transition:none}}
+
+#annualRoot .annual-years{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center;border:2px solid #a45886;background:#24152f;padding:6px;border-radius:0}
+#annualRoot .annual-years button{border-radius:0;min-height:42px;margin:0}
+#annualRoot .annual-years strong{font:30px GamePixel,monospace;color:#ffe36b}
+#annualPending{position:relative;text-align:center;overflow:hidden;box-shadow:4px 4px #140b20;background:linear-gradient(130deg,#54274c,#24152f)!important}
+.annual-envelope{font:56px GamePixel,monospace;color:#ffe36b;text-shadow:4px 4px #a34472;position:relative;margin:8px auto;animation:annualFloat 2s steps(8,end) infinite}
+.annual-envelope:before,.annual-envelope:after{content:'✦ · ✧';position:absolute;color:#ff94c7;font-size:18px;top:20%;left:10%;animation:annualSpark 1.5s steps(3,end) infinite}
+.annual-envelope:after{left:auto;right:10%;top:65%;color:#ffe36b;animation-delay:.6s}
+@keyframes annualFloat{50%{transform:translateY(-5px)}}@keyframes annualSpark{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.annual-envelope,.annual-envelope:before,.annual-envelope:after{animation:none}}
