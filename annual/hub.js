@@ -226,14 +226,24 @@ async function edit(y){
  action(nav,'Duplicar categoría',()=>{if(q.groups.length>=50)throw Error('Máximo 50 categorías');q.groups.splice(selected+1,0,JSON.parse(JSON.stringify(group)));selected++;idx=0;save();draw()});
  const list=el('select');rows.forEach((r,i)=>{const o=el('option',(i+1)+'. '+r[0]);o.selected=i===idx;list.append(o)});list.onchange=()=>{idx=list.selectedIndex;draw()};b.append(list);
  row.forEach((v,j)=>{field(b,j===0?'Pregunta':'Opción '+String.fromCharCode(64+j)+(j===1?' · Correcta':''),v,t=>row[j]=t);if(j>1)action(b,'Marcar opción '+String.fromCharCode(64+j)+' como correcta',()=>{[row[1],row[j]]=[row[j],row[1]];save();draw()})});
- const feedbackKey=row[0];field(b,'Mensaje después de responder',q.feedback[feedbackKey]||'',v=>q.feedback[feedbackKey]=v,true);
+ field(b,'Mensaje después de responder',q.feedback[row[0]]||'',v=>q.feedback[row[0]]=v,true);
  const opts=el('nav');b.append(opts);
  if(row.length<5)action(opts,'+ Opción',()=>{row.push('');save();draw()});
  if(row.length>3)action(opts,'Quitar última',()=>{row.pop();save();draw()});
  action(b,'+ Pregunta',()=>{idx=rows.push(['','',''])-1;save();draw()});
  if(rows.length>1)action(b,'Eliminar pregunta',()=>{if(confirm('¿Eliminar pregunta?')){rows.splice(idx,1);idx=0;save();draw()}});
- for(const [label,arr] of [['Mensajes por nota',q.categoryMessages],['Mensajes globales sobre 99',q.globalMessages]]){
- const d=el('details');d.append(el('summary',label));main.append(d);arr.forEach((m,j)=>field(d,arr.length===11?j+'/10':j===0?'0':j===21?'99':(5*j-4)+'–'+Math.min(98,5*j),m,v=>arr[j]=v))
+ q.results=q.results||{};
+ for(const [scope,label,total] of [['global','Resultado global',q.groups.reduce((n,g)=>n+g[1].length,0)],['category','Resultados por categoría',10]]){
+ const d=el('details');d.append(el('summary',label));main.append(d);
+ const config=q.results[scope]||(q.results[scope]={mode:'simple',messages:{},ranges:[]});
+ const mode=el('select');for(const [v,t] of [['simple','Por porcentaje'],['exact','Por aciertos exactos'],['custom','Rangos personalizados']]){const o=el('option',t);o.value=v;o.selected=config.mode===v;mode.append(o)}mode.onchange=()=>{config.mode=mode.value;save();draw()};d.append(mode);
+ if(config.mode==='custom'){
+ config.ranges.forEach((r,i)=>{const box=el('article');d.append(box);for(const [k,t] of [['min','Desde %'],['max','Hasta %']]){const n=field(box,t,String(r[k]),v=>r[k]=Number(v));n.type='number';n.min=0;n.max=100}field(box,'Mensaje',r.text,v=>r.text=v,true);action(box,'Eliminar rango',()=>{config.ranges.splice(i,1);save();draw()})});
+ action(d,'+ Rango',()=>{config.ranges.push({min:0,max:100,text:''});save();draw()});
+ }else{
+ const limit=config.mode==='simple'?10:scope==='global'?total:Math.max(...q.groups.map(g=>g[1].length));
+ for(let i=0;i<=limit;i++)field(d,config.mode==='simple'?i*10+'%':i+' aciertos',config.messages[config.mode+':'+i],v=>config.messages[config.mode+':'+i]=v,true);
+ }
  }
  main.oninput=save;
  const reorder=el('nav');b.append(reorder);
