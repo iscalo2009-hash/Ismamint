@@ -33,7 +33,7 @@ const style=el('style');style.textContent=`
 let main,status;
 function note(t){if(status)status.textContent=t}
 function action(parent,t,fn){let b=el('button',t);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){note(e.message)}finally{b.disabled=false}};parent.append(b);return b}
-function field(box,label,val,cb,multi=false){const l=el('label',label),f=el(multi?'textarea':'input');f.value=val||'';f.oninput=()=>cb(f.value);l.append(f);box.append(l);return f}
+function field(box,label,val,cb,multi=false){const l=el('label',label),f=el(multi?'textarea':'input');f.value=val??'';f.oninput=()=>cb(f.value);l.append(f);box.append(l);return f}
 function card(t){const b=el('article');b.append(el('h3',t));main.append(b);return b}
 function close(){epoch++;frame=playing=null;root.hidden=true;root.replaceChildren();playing=null}
 function screen(title,back=home){
@@ -163,7 +163,7 @@ async function refreshPending(){
  const panel=document.querySelector('section.panel.on');
  if(!me||!panel||!isHome(panel)){pending.hidden=true;notice.hidden=true;return}
  if(pending.parentElement!==panel)panel.prepend(pending);
- let y=yr(),q=null,a=null;for(;y>=2027;y--){const pair=await Promise.all([db('peer/test_'+y),db('me/attempt_'+y)]);if(pair[0]&&!pair[1]?.done){const raw=localStorage.getItem('annual-attempt:'+me+':'+y);let local=null;try{local=JSON.parse(raw||'null')}catch{}if(local?.done){try{await db('me/attempt_'+y,local);if(localStorage.getItem('annual-attempt:'+me+':'+y)===raw)localStorage.removeItem('annual-attempt:'+me+':'+y);continue}catch{}}[q,a]=pair;break}}
+ let y=yr(),q=null,a=null;for(;y>=2027;y--){const pair=await Promise.all([db('peer/test_'+y).catch(()=>null),db('me/attempt_'+y)]);if(pair[0]&&!pair[1]?.done){const raw=localStorage.getItem('annual-attempt:'+me+':'+y);let local=null;try{local=JSON.parse(raw||'null')}catch{}if(local?.done){try{await db('me/attempt_'+y,local);if(localStorage.getItem('annual-attempt:'+me+':'+y)===raw)localStorage.removeItem('annual-attempt:'+me+':'+y);continue}catch{}}[q,a]=pair;break}}
  if(me!==user||!panel.classList.contains('on')||!isHome(panel))return;
  pending.hidden=!q||!!a?.done;if(pending.hidden){notice.hidden=true;return}
  const seen='annual-notice:'+me+':'+y;const dismiss=()=>{localStorage.setItem(seen,'1');notice.hidden=true};const go=()=>{dismiss();year=y;openAnnual(false,true)};
