@@ -145,7 +145,7 @@ async function openAnnual(view,tests=false){
  try{
  const [a,b]=await Promise.all([db('me/identity'),db('peer/identity')]);
  if(e!==epoch)return;
- author=a?.name||(user==='MCbwjlCpBnhTHxfQTuvcOVWLN3w2'?'Aurora':'Ismael');other=b?.name||(user===A?'Ismael':'Aurora');
+ author=a?.name||'Yo';other=b?.name||'Mi pareja';
  peer=view;who=view?other:author;if(tests==='creator')creator();else if(tests)home();else await profile()
  }catch(err){note(err.message)}
 }
@@ -163,13 +163,12 @@ async function refreshPending(){
  const panel=document.querySelector('section.panel.on');
  if(!me||!panel||!isHome(panel)){pending.hidden=true;notice.hidden=true;return}
  if(pending.parentElement!==panel)panel.prepend(pending);
- let y=yr(),q=null,a=null;for(;y>=2027;y--){const pair=await Promise.all([db('peer/test_'+y),db('me/attempt_'+y)]);if(pair[0]&&!pair[1]?.done){[q,a]=pair;break}}
- if(me!==user)return;
+ let y=yr(),q=null,a=null;for(;y>=2027;y--){const pair=await Promise.all([db('peer/test_'+y),db('me/attempt_'+y)]);if(pair[0]&&!pair[1]?.done){const raw=localStorage.getItem('annual-attempt:'+me+':'+y);let local=null;try{local=JSON.parse(raw||'null')}catch{}if(local?.done){try{await db('me/attempt_'+y,local);if(localStorage.getItem('annual-attempt:'+me+':'+y)===raw)localStorage.removeItem('annual-attempt:'+me+':'+y);continue}catch{}}[q,a]=pair;break}}
+ if(me!==user||!panel.classList.contains('on')||!isHome(panel))return;
  pending.hidden=!q||!!a?.done;if(pending.hidden){notice.hidden=true;return}
- const go=()=>{notice.hidden=true;year=y;openAnnual(false,true)};
+ const seen='annual-notice:'+me+':'+y;const dismiss=()=>{localStorage.setItem(seen,'1');notice.hidden=true};const go=()=>{dismiss();year=y;openAnnual(false,true)};
  const envelope=el('div');envelope.className='annual-envelope';pending.replaceChildren(envelope,el('h3','¿CUÁNTO ME CONOCES? · '+y),el('p',q.title),el('p',q.groups.reduce((n,g)=>n+g[1].length,0)+' preguntas · '+q.groups.length+' categorías'));action(pending,a?'Continuar test':'Comenzar test',go);
- const seen='annual-notice:'+me+':'+y;
- if(!localStorage.getItem(seen)&&root.hidden){const box=el('article');const icon=el('div');icon.className='annual-envelope';box.append(icon,el('h2','¡Nuevo test anual!'),el('p',q.title));action(box,'Comenzar',go);action(box,'Más tarde',()=>{notice.hidden=true});notice.replaceChildren(box);notice.hidden=false;localStorage.setItem(seen,'1')}
+ if(!localStorage.getItem(seen)&&root.hidden&&notice.hidden){const box=el('article');const icon=el('div');icon.className='annual-envelope';box.append(icon,el('h2','¡Nuevo test anual!'),el('p',q.title));action(box,'Comenzar',go);action(box,'Más tarde',dismiss);notice.replaceChildren(box);notice.hidden=false;}
  }catch(e){console.warn('Test anual',e.message)}finally{checking=false}
 }
 setInterval(refreshPending,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPending()});
@@ -189,6 +188,7 @@ function validate(q){
  if(!valid(label)||!rows.length)throw Error('Falta el nombre o una pregunta de categoría.');
  for(const row of rows)if(row.length<3||row.length>5||!row.every(valid)||new Set(row.slice(1).map(x=>x.trim().toLowerCase())).size!==row.length-1)throw Error('Revisa las opciones de '+row[0]+'. Deben ser distintas y estar completas.')
  }
+ for(const cfg of Object.values(q.results||{}))if(cfg.mode==='custom'){const ranges=[...(cfg.ranges||[])].sort((a,b)=>a.min-b.min);if(ranges.some((r,i)=>!Number.isFinite(r.min)||!Number.isFinite(r.max)||r.min<0||r.max>100||r.min>r.max||(i>0&&r.min<=ranges[i-1].max)))throw Error('Revisa los rangos: deben estar entre 0 y 100 y no solaparse.')}
  const total=q.groups.reduce((n,g)=>n+g[1].length,0);if(total>150)throw Error('Máximo 150 preguntas.')
 }
 async function edit(y){
