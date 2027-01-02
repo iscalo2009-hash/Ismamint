@@ -145,7 +145,7 @@ async function openAnnual(view,tests=false){
  try{
  const [a,b]=await Promise.all([db('me/identity'),db('peer/identity')]);
  if(e!==epoch)return;
- author=a?.name||(user===A?'Aurora':'Ismael');other=b?.name||(user===A?'Ismael':'Aurora');
+ author=a?.name||(user==='MCbwjlCpBnhTHxfQTuvcOVWLN3w2'?'Aurora':'Ismael');other=b?.name||(user===A?'Ismael':'Aurora');
  peer=view;who=view?other:author;if(tests==='creator')creator();else if(tests)home();else await profile()
  }catch(err){note(err.message)}
 }
@@ -167,9 +167,9 @@ async function refreshPending(){
  if(me!==user)return;
  pending.hidden=!q||!!a?.done;if(pending.hidden){notice.hidden=true;return}
  const go=()=>{notice.hidden=true;year=y;openAnnual(false,true)};
- const envelope=el('div','✉');envelope.className='annual-envelope';pending.replaceChildren(envelope,el('h3','¿CUÁNTO ME CONOCES? · '+y),el('p',q.title),el('p',q.groups.reduce((n,g)=>n+g[1].length,0)+' preguntas · '+q.groups.length+' categorías'));action(pending,a?'Continuar test':'Comenzar test',go);
+ const envelope=el('div');envelope.className='annual-envelope';pending.replaceChildren(envelope,el('h3','¿CUÁNTO ME CONOCES? · '+y),el('p',q.title),el('p',q.groups.reduce((n,g)=>n+g[1].length,0)+' preguntas · '+q.groups.length+' categorías'));action(pending,a?'Continuar test':'Comenzar test',go);
  const seen='annual-notice:'+me+':'+y;
- if(!localStorage.getItem(seen)&&root.hidden){const box=el('article');const icon=el('div','✉');icon.className='annual-envelope';box.append(icon,el('h2','¡Nuevo test anual!'),el('p',q.title));action(box,'Comenzar',go);action(box,'Más tarde',()=>{notice.hidden=true});notice.replaceChildren(box);notice.hidden=false;localStorage.setItem(seen,'1')}
+ if(!localStorage.getItem(seen)&&root.hidden){const box=el('article');const icon=el('div');icon.className='annual-envelope';box.append(icon,el('h2','¡Nuevo test anual!'),el('p',q.title));action(box,'Comenzar',go);action(box,'Más tarde',()=>{notice.hidden=true});notice.replaceChildren(box);notice.hidden=false;localStorage.setItem(seen,'1')}
  }catch(e){console.warn('Test anual',e.message)}finally{checking=false}
 }
 setInterval(refreshPending,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPending()});
@@ -199,16 +199,18 @@ async function edit(y){
  if(existing&&Date.now()>=unlock(y)){const cardView=card(existing.title);cardView.append(el('p','Edición publicada para '+other+'. Las respuestas ya están fijas.'));action(cardView,'Ver mi test',()=>play(existing,null,false,()=>edit(y)));return}
  let q=JSON.parse(localStorage.getItem(local)||'null')||existing||await db(key)||{title:'Edición '+y,author,groups:[],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill('')};
  if(e!==epoch)return;
- let selected=0,idx=0;
+ let selected=0,idx=0,step=0;
  const save=()=>localStorage.setItem(local,JSON.stringify(q));
  function draw(){
  screen('Mi test · '+y,creator);
+ const tabs=el('nav');tabs.className='annual-steps';main.append(tabs);
+ ['Información','Preguntas','Resultados','Diseño','Publicar'].forEach((label,i)=>{const btn=action(tabs,(i+1)+'. '+label,()=>{step=i;draw()});btn.setAttribute('aria-current',i===step?'step':'false')});
  const box=card('Para '+other);
  q.author=author;q.meta=q.meta||{};q.visual=q.visual||{};q.feedback=q.feedback||{};
  
  field(box,'Título',q.title,v=>q.title=v);
  for(const [k,label] of [['welcome','Mensaje de bienvenida'],['dedication','Dedicatoria'],['start','Texto del botón de inicio']])field(box,label,q.meta[k],v=>q.meta[k]=v,true);
- const visual=el('details');visual.append(el('summary','Diseño del test'));main.append(visual);
+ const visual=el('details');visual.open=true;visual.append(el('summary','Diseño del test'));main.append(visual);box.hidden=step!==0;visual.hidden=step!==3;
  for(const [k,label,def] of [['primary','Color principal','#ffda70'],['secondary','Color secundario','#ff94c7'],['background','Fondo','#191324']]){const c=field(visual,label,q.visual[k]||def,v=>q.visual[k]=v);c.type='color'}
  for(const [k,label,options] of [
  ['scene','Escenario',[['auto','Automático'],['city','Ciudad'],['space','Espacio'],['sunset','Atardecer'],['night','Noche']]],
@@ -223,13 +225,14 @@ async function edit(y){
  const demo=el('div');demo.style.cssText='padding:18px;text-align:center;background:#1b1227;border:2px solid #a45886';visual.append(demo);
  function preview(){demo.replaceChildren();const stamp=el('strong',q.visual.correctText||'TRUE');stamp.style.cssText='display:inline-block;padding:8px;border:4px '+(q.visual.seal||'solid')+' '+(q.visual.correctColor||'#62ef8c')+';color:'+(q.visual.correctColor||'#62ef8c');const meter=el('div');meter.style.cssText='height:16px;margin-top:14px;background:#483054';const fill=el('div');fill.style.cssText='height:100%;width:72%;background:'+(q.visual.meter||'#ffe36b');meter.append(fill);demo.append(stamp,meter);if(q.visual.motion!=='low')stamp.animate?.([{transform:'scale(1.4)',opacity:.3},{transform:'scale(1)',opacity:1}],{duration:220})}
  preview();
+ action(visual,'Probar escenario y sonidos',()=>{save();const sample={...q,groups:[['Vista previa',[['¿Cómo se ve el test?','Correcta','Incorrecta'],['Prueba el medidor','Correcta','Incorrecta']]]]};play(sample,null,false,draw)});
  const random=el('input');random.type='checkbox';random.checked=q.meta.shuffle!==false;random.onchange=()=>{q.meta.shuffle=random.checked;save()};const randomLabel=el('label','Mezclar respuestas');randomLabel.append(random);visual.append(randomLabel);
  if(y>2027)action(visual,'Usar diseño de mi edición anterior',async()=>{const old=await db('me/test_'+(y-1));if(!old)throw Error('No hay edición anterior');q.visual={...old.visual};save();draw()});
  if(y>2027)action(box,'Reutilizar mi test anterior',async()=>{const old=await db('me/test_'+(y-1));if(!old)throw Error('No hay edición anterior');if(confirm('¿Reemplazar el borrador?')){q=JSON.parse(JSON.stringify(old));selected=idx=0;save();draw()}});box.append(el('p','Cada pregunta vale un punto. Las opciones se mezclan al responder.'));
  box.append(el('p','Los cambios se guardan en este dispositivo.'));
  action(box,'Guardar borrador en Firebase',async()=>{save();await db(key,q);note('Borrador sincronizado')});
  box.append(el('p','Crea tus propias categorías y preguntas desde cero. La interfaz del test se aplica automáticamente.'));
- const b=card('Preguntas');if(!q.groups.length){action(b,'+ Crear categoría',()=>{q.groups.push(['',[['','','']]]);save();draw()});main.oninput=save;return}const select=el('select');q.groups.forEach(([name,rows],i)=>{const o=el('option',name+' · '+rows.length);o.selected=selected===i;select.append(o)});select.onchange=()=>{selected=select.selectedIndex;idx=0;draw()};b.append(select);
+ const b=card('Preguntas');b.hidden=step!==1;if(!q.groups.length){action(b,'+ Crear categoría',()=>{q.groups.push(['',[['','','']]]);save();draw()});if(step===2||step===4){const empty=card('Primero crea una categoría');action(empty,'Crear preguntas',()=>{step=1;draw()})}main.oninput=save;return}const select=el('select');q.groups.forEach(([name,rows],i)=>{const o=el('option',name+' · '+rows.length);o.selected=selected===i;select.append(o)});select.onchange=()=>{selected=select.selectedIndex;idx=0;draw()};b.append(select);
  const group=q.groups[selected],rows=group[1],row=rows[idx];
  field(b,'Categoría',group[0],v=>group[0]=v);
  const nav=el('nav');b.append(nav);
@@ -247,7 +250,7 @@ async function edit(y){
  if(rows.length>1)action(b,'Eliminar pregunta',()=>{if(confirm('¿Eliminar pregunta?')){rows.splice(idx,1);idx=0;save();draw()}});
  q.results=q.results||{};
  for(const [scope,label,total] of [['global','Resultado global',q.groups.reduce((n,g)=>n+g[1].length,0)],['category','Resultados por categoría',10]]){
- const d=el('details');d.append(el('summary',label));main.append(d);
+ const d=el('details');d.hidden=step!==2;d.open=true;d.append(el('summary',label));main.append(d);
  const config=q.results[scope]||(q.results[scope]={mode:'simple',messages:{},ranges:[]});
  const mode=el('select');for(const [v,t] of [['simple','Por porcentaje'],['exact','Por aciertos exactos'],['custom','Rangos personalizados']]){const o=el('option',t);o.value=v;o.selected=config.mode===v;mode.append(o)}mode.onchange=()=>{config.mode=mode.value;save();draw()};d.append(mode);
  if(config.mode==='custom'){
@@ -261,9 +264,9 @@ async function edit(y){
  main.oninput=save;
  const reorder=el('nav');b.append(reorder);
  for(const [delta,t] of [[-1,'Subir pregunta'],[1,'Bajar pregunta']])if(rows[idx+delta])action(reorder,t,()=>{[rows[idx],rows[idx+delta]]=[rows[idx+delta],rows[idx]];idx+=delta;save();draw()});
- if(idx||selected)requestAnimationFrame(()=>b.scrollIntoView({block:'start'}));
- action(main,'Probar test completo',()=>{save();play(q,null,false,()=>edit(y))});
- action(main,(y>yr()?'Programar para ':'Publicar para ')+other,async()=>{if(y===yr()&&Date.now()>=Date.UTC(y,1,1,5))throw Error('La edición actual cerró el 31 de enero.');validate(q);save();if(confirm(y>yr()?'Podrás editar hasta el 1 de enero. ¿Programar?':'La edición quedará congelada. ¿Publicar?')){await db('me/test_'+y,q,unlock(y));creator();note('Publicado para '+other)}});
+ if(step===1&&(idx||selected))requestAnimationFrame(()=>b.scrollIntoView({block:'start'}));
+ const publish=card('Revisar y publicar');publish.hidden=step!==4;publish.append(el('p',q.groups.length+' categorías · '+q.groups.reduce((n,g)=>n+g[1].length,0)+' preguntas'));action(publish,'Probar test completo',()=>{save();play(q,null,false,draw)});action(publish,'Guardar borrador',async()=>{save();await db(key,q);note('Borrador sincronizado')});
+ action(publish,(y>yr()?'Programar para ':'Publicar para ')+other,async()=>{if(y===yr()&&Date.now()>=Date.UTC(y,1,1,5))throw Error('La edición actual cerró el 31 de enero.');validate(q);save();if(confirm(y>yr()?'Podrás editar hasta el 1 de enero. ¿Programar?':'La edición quedará congelada. ¿Publicar?')){await db('me/test_'+y,q,unlock(y));creator();note('Publicado para '+other)}});
  }
  draw()
 }
