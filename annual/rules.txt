@@ -1,0 +1,46 @@
+    match /annualProfiles/{owner}/items/{item} {
+      function pair() {
+        return member() && owner in ['MCbwjlCpBnhTHxfQTuvcOVWLN3w2','MIPr6C3HW5QPp9GXd5ZjlHCmFQJ3'];
+      }
+      function own() { return pair() && owner == request.auth.uid; }
+      function testItem() { return item.matches('test_[0-9]{4}'); }
+      function attemptItem() { return item.matches('attempt_[0-9]{4}'); }
+      function localYear() { return (request.time - duration.value(5, 'h')).year(); }
+      function localMonth() { return (request.time - duration.value(5, 'h')).month(); }
+      function releaseFor(y) { return timestamp.date(y, 1, 1) + duration.value(5, 'h'); }
+      function validPublication() {
+        let y = int(item[5:9]);
+        return y >= 2027
+          && request.resource.data.date == releaseFor(y)
+          && (y == localYear() + 1 || (y == localYear() && localMonth() == 1));
+      }
+      function partnerId() {
+        return owner == 'MCbwjlCpBnhTHxfQTuvcOVWLN3w2'
+          ? 'MIPr6C3HW5QPp9GXd5ZjlHCmFQJ3' : 'MCbwjlCpBnhTHxfQTuvcOVWLN3w2';
+      }
+      function availableAttempt() {
+        let key = 'test_' + item[8:12];
+        let ref = /databases/$(database)/documents/annualProfiles/$(partnerId())/items/$(key);
+        return exists(ref) && get(ref).data.date <= request.time;
+      }
+      function validItem() {
+        return request.resource.data.keys().hasOnly(['data','date','done'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 950000
+          && request.resource.data.date is timestamp
+          && request.resource.data.done is bool
+          && (attemptItem() || !request.resource.data.done);
+      }
+      allow get: if own() || (pair() && (
+        item == 'profile_0000'
+        || (attemptItem() && (resource == null || resource.data.done))
+        || (testItem() && (resource == null || request.time >= resource.data.date))
+      ));
+      allow create: if own() && validItem() && (item in ['profile_0000','sudoku_0000']
+        || item.matches('draft_[0-9]{4}') || (testItem() && validPublication()) || (attemptItem() && availableAttempt()));
+      allow update: if own() && validItem() && (item in ['profile_0000','sudoku_0000']
+        || item.matches('draft_[0-9]{4}')
+        || (testItem() && request.time < resource.data.date && validPublication() && request.resource.data.date == resource.data.date)
+        || (attemptItem() && availableAttempt() && !resource.data.done));
+      allow list, delete: if false;
+    }
