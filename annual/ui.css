@@ -270,3 +270,76 @@
 #annualRoot .folderTile .folderStatus{margin-top:1px;padding:2px 4px}
 }
 @media(prefers-reduced-motion:reduce){#annualRoot .folderDetail,#annualRoot .folderTile.moving{animation:none}#annualRoot .folderTile{transition:none}}
+
+/* Paletas y controles del taller */
+dialog.mintPicker{width:min(400px,calc(100vw - 28px));max-width:100%;max-height:88dvh;box-sizing:border-box;padding:0;background:#201a34;color:#ffeddb;font:21px/1.15 VT323,monospace;border:2px solid #ce86ac;border-radius:0;box-shadow:0 6px #100e21,inset 0 0 0 4px #332443;overflow:auto;overscroll-behavior:contain;z-index:2147483647}
+dialog.mintPicker[open]{display:flex;flex-direction:column}
+dialog.mintPicker::backdrop{background:#0a081cd4}
+.mintPicker *{box-sizing:border-box;min-width:0}
+.mintPicker .mpTop,.mintPicker .mpFoot{display:flex;align-items:center;gap:9px;padding:12px 14px;background:#30243f}
+.mintPicker .mpTop h2{font:25px/1 VT323,monospace;margin:0;color:#ffda79;flex:1;overflow-wrap:anywhere}
+.mintPicker .mpBody{padding:14px;overflow:auto;min-height:0}
+.mintPicker .mpFoot:empty{display:none}
+.mintPicker button,.mintPicker input{position:static;width:100%;min-height:44px;height:auto;box-sizing:border-box;border:2px solid #7b628e;background:#312542;color:#ffe9d8;border-radius:0;font:20px/1.1 VT323,monospace;margin:0;padding:8px;box-shadow:0 3px #130d22;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.mintPicker .mpTop button{width:44px;font-size:30px;line-height:1;padding:2px}
+.mintPicker .mpBody input:not([type=range]){background:#161326;text-align:center;color:#ffdb7b}
+.mintPicker .mpApply,.mintPicker .mpList [aria-pressed=true]{background:#ffdd79;color:#251c31;border-color:#ffedae}
+.mintPicker .mpList{display:grid;gap:7px;margin:8px 0}
+.mintPicker .mpSample{height:50px;border:2px solid #fff3dd;box-shadow:0 3px #171025;color:white;text-align:center;text-shadow:1px 1px 2px black}
+.mintPicker .mpColors{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:14px 0}
+.mintPicker .mpColors button{padding:0;min-height:34px;box-shadow:none;border:2px solid #201832}
+.mintPicker .mpColors button[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+.mintPicker label{display:grid;grid-template-columns:52px minmax(0,1fr) 38px;align-items:center;gap:6px;color:#f0caeb;font:19px VT323,monospace}
+.mintPicker input[type=range]{appearance:none;-webkit-appearance:none;box-shadow:none;border:none;background:linear-gradient(90deg,#524460,#ffbad9) center/100% 6px no-repeat;min-height:40px;padding:0;touch-action:pan-y}
+.mintPicker input[type=range]::-webkit-slider-thumb{appearance:none;width:19px;height:23px;background:#ffdd7b;border:2px solid #362646;box-shadow:0 2px #100b1d}
+.mintPicker label span{font:19px VT323,monospace;text-align:right}
+#annualRoot button.paintField{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:9px;text-align:left;background:#221c36;border:1px solid #68517d;padding:8px 10px;min-height:54px;color:#ffeedd}
+#annualRoot .paintField i{width:32px;height:30px;box-shadow:0 2px #151022;border:2px solid #fff5}
+#annualRoot .paintField small{font:17px VT323,monospace;color:#d5beda}
+#annualRoot .mintChoice{margin:10px 0 17px}
+#annualRoot .mintChoice>small{font:20px VT323,monospace;color:#ffbedb}
+#annualRoot .mintChoice>div,#annualRoot .themeRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0}
+#annualRoot .mintChoice button,#annualRoot .themeRow button{margin:0;min-height:45px;font-size:19px;color:#dfccea;background:#211b32}
+#annualRoot .mintChoice button[aria-pressed=true],#annualRoot .themeRow button[aria-pressed=true]{background:#4a3147;color:#ffdf7c;border-color:#ffce7b}
+#annualRoot .mintChoice button:last-child:nth-child(odd){grid-column:1/-1}
+#annualRoot .themeRow i{display:block;width:100%;height:18px;margin:0 0 6px}
+#annualRoot .workshop .liveCard{padding:8px;position:sticky;top:0;z-index:5;background:#241c35}
+#annualRoot .workshop .liveCard h3{display:none}
+#annualRoot .workshop .liveCard .miniScene{position:relative;top:auto;padding:10px;background-color:var(--sky);max-height:160px}
+#annualRoot .liveCard .miniScene strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#annualRoot .workshop .miniScene .level.pixelBar:after{background:repeating-linear-gradient(90deg,var(--accent) 0 9px,transparent 9px 11px)}
+#annualRoot .liveCard nav{margin-top:6px}
+#annualRoot .liveCard nav button{min-height:40px;margin:0}
+#annualRoot .workshop .liveCard .miniScene p{margin:3px}
+#annualRoot .workshop .liveCard .level{height:10px}
+#annualRoot .workshop .liveCard .miniScene b{font:20px VT323,monospace;padding:1px 8px}
+#annualRoot .workshop input,#annualRoot .workshop textarea{scroll-margin-top:205px;scroll-margin-bottom:72px}
+#annualRoot .workshop .folderTile{min-height:142px}
+#annualRoot .workshop .folderTile strong{line-height:1.03}
+#annualRoot aside:empty{display:none}
+#annualRoot .passport button,#annualRoot .workshop button{touch-action:manipulation}
+#annualRoot .workshop button:disabled{opacity:.42}
+#annualRoot .workshop button:focus-visible,.mintPicker :focus-visible{outline:2px solid #ffce83;outline-offset:2px}
+#annualRoot .workshop .questionFile,#annualRoot .workshop .draftTile,#annualRoot .workshop .folderTile{overflow-wrap:anywhere}
+#p1 .ce-card>.ce-text :is(strong,span){overflow-wrap:anywhere;word-break:normal;min-width:0}
+#annualRoot .workshop .draftTile p{font-size:19px}
+@media(max-height:580px){#annualRoot .workshop .liveCard{position:static}#annualRoot .workshop input,#annualRoot .workshop textarea{scroll-margin-top:15px}}
+@media(max-width:365px){.mintPicker .mpColors{grid-template-columns:repeat(4,minmax(0,1fr))}#annualRoot .workshop .folderTile{min-height:130px}}
+@media(prefers-reduced-motion:no-preference){dialog.mintPicker[open]{animation:mintChoose .17s ease-out}.mintPicker button:active,#annualRoot .mintChoice button:active{transform:translateY(2px)}@keyframes mintChoose{from{transform:translateY(15px);opacity:.3}}}
+@media(prefers-reduced-motion:reduce){#annualRoot *,dialog.mintPicker *{animation:none!important;transition:none!important}}
+
+#annualRoot .draftTile p small{display:block;margin-top:4px;color:#c5b4d8}
+#annualRoot .pastTests[hidden]{display:none!important}
+#annualRoot .workshop .syncLabel{min-height:22px}
+#annualRoot .workshop .folderDetail summary,#annualRoot .workshop .questionCard summary{min-height:42px}
+#annualRoot .workshop .filePager button{min-height:44px}
+#annualRoot .passport .profileLinks button:last-child:nth-child(odd){grid-column:1/-1}
+#annualRoot .passport .profileLinks button{overflow-wrap:anywhere}
+#annualRoot .passport .portrait{border-color:#19142c}
+#annualRoot .passport .knowledge summary{padding-block:3px}
+#annualRoot .passport .knowledge summary:after{content:'Ver detalles +';font:17px VT323,monospace;display:block;color:#ffadce;margin-top:7px}
+#annualRoot .passport .knowledge[open] summary:after{content:'Ocultar detalles −'}
+#annualRoot .workshop .optionLine button:last-child:not(:first-child){min-width:40px}
+#annualRoot .workshop .workTabs{position:sticky;top:0;z-index:4;background:#171528}
+#annualRoot .workshop .liveCard{top:43px}
+@media(max-height:580px){#annualRoot .workshop .workTabs{position:static}}
