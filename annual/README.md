@@ -1,5 +1,14 @@
-# Ismamint
-El flujo de APK ejecuta install.py tras integrar Sudomint y Heartmint. El perfil del chat y el menú comparten nombre, foto y descripción. El medidor indica el último resultado oficial disponible y despliega los detalles del historial.
-En Herramientas → Crear test elige el año, importa el HTML privado, revisa la vista previa y publica. No subas preguntas personales al repositorio. La edición publicada es inmutable. En Juegos → ¿Cuánto me conoces? se desbloquea el 1 de enero a las 05:00 UTC. La práctica no cambia el resultado.
-Sudomint mantiene el guardado local separado por cuenta y respalda datos menores de 900000 bytes. Recupera la copia al abrir sin partida local. No hay fusión de partidas concurrentes.
-rules.txt es el fragmento de reglas adicional. Requiere la función member() de Ismamint. El archivo completo se entrega aparte. El cliente califica las respuestas, por lo que el sistema no está diseñado para exámenes de alto riesgo.
+# Tests anuales y perfiles de Ismamint
+
+El flujo de APK integra los cambios mediante install.py. Los perfiles comparten identidad con el chat y muestran el último resultado oficial. Sudomint conserva su progreso separado por cuenta.
+
+- En Herramientas, Hacer test abre el taller debajo de Crear regalo.
+- Enero permite preparar el año actual y el siguiente. Desde febrero solo el siguiente.
+- Inicio muestra una invitación por edición y mantiene el acceso mientras el intento esté pendiente.
+- Las pruebas de práctica no guardan resultados. El primer resultado oficial completo es inmutable.
+- El editor guarda los borradores en el dispositivo y sincroniza con Firestore. Las ediciones futuras programadas se pueden editar hasta su apertura.
+- Las reglas de annual/rules.txt son un fragmento que debe sustituir el match anual anterior dentro de las reglas actuales. Requieren member(). El archivo completo se entrega por separado.
+- No incluir las respuestas privadas en GitHub ni en la APK. Crear o cargar el documento privado test_2027 en Firestore con la cuenta autora. La edición debe tener fecha de apertura del 1 de enero a las 05:00 UTC (medianoche de Colombia).
+- El cliente recibe las opciones y respuestas durante el juego y calcula el resultado. No es un sistema de evaluación resistente a manipulación del cliente.
+
+Pruebas locales de sintaxis y flujo realizadas. Verificar las reglas en el emulador y ejecutar la APK de la rama de pruebas con ambas cuentas antes de lanzar una versión pública.
