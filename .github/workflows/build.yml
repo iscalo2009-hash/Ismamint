@@ -3,7 +3,7 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, feature/tests-anuales-perfiles]
 
 permissions:
   contents: write
@@ -161,6 +161,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publicar release
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
