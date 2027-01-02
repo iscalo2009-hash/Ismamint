@@ -254,12 +254,13 @@ function validate(q){
 async function edit(y){
  if(!allowed(y))return creator();
  const back=()=>creator(y),e=screen('Mi test · '+y,back),key='me/draft_'+y,local='annual:'+user+':'+y;
- const existing=await db('me/test_'+y);
+ const existing=await db('me/test_'+y).catch(()=>null);
  if(epoch!==e)return;
  if(existing&&y<=yr()){const c=card(existing.title);c.append(el('p','Edición abierta. Las preguntas ya están fijas.'));action(c,'Ver mi test',()=>play(existing,null,false,back));return}
  const blank=()=>({author,title:'¿Cuánto me conoces?',groups:[],categoryMessages:Array(11).fill(''),globalMessages:Array(22).fill(''),custom:true,design:{},messages:{}});
  let q=newerDraft(localDraft(y),await db(key).catch(()=>null))||existing||blank();
  if(epoch!==e)return;
+ if(q._savedAt)syncDraft(y,q);
  let page=0,g=0,i=0,target=-1;const editOwner=user;
  const fold=(b,t)=>{const f=el('details');f.append(el('summary',t));b.append(f);return f};
  function go(v){save();page=v;draw()}
