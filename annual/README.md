@@ -2,7 +2,7 @@
 
 El flujo de APK integra los cambios mediante install.py. Los perfiles comparten identidad con el chat y muestran el último resultado oficial. Sudomint conserva su progreso separado por cuenta.
 
-- En Herramientas, Hacer test abre el taller debajo de Crear regalo.
+- En Herramientas, Hacer test abre el taller debajo de Crear regalo. Las categorías son carpetas en una cuadrícula de dos columnas. Se pueden personalizar y mover. Cada carpeta contiene sus preguntas, con búsqueda, edición y movimiento entre carpetas. No hay un máximo fijo de preguntas o categorías; se conserva el umbral de almacenamiento del documento en Firestore.
 - Enero permite preparar el año actual y el siguiente. Desde febrero solo el siguiente.
 - Inicio muestra una invitación por edición y mantiene el acceso mientras el intento esté pendiente.
 - Las pruebas de práctica no guardan resultados. El primer resultado oficial completo es inmutable.
