@@ -3,10 +3,11 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, feature/tests-anuales-perfiles]
+    branches: [main, master]
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -153,11 +154,13 @@ jobs:
             -PappVersionCode=${{ github.run_number }} \
             -PappVersionName=1.0.${{ github.run_number }}
 
-      - name: Upload APK
+      - name: Upload APK de prueba
+        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master'
         uses: actions/upload-artifact@v4
         with:
           name: ISMAMINT-apk
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          retention-days: 1
           if-no-files-found: error
 
       - name: Publicar release
@@ -198,3 +201,21 @@ jobs:
               --notes-file notes.md \
               --latest
           fi
+
+      - name: Limpiar APK temporales antiguos
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Solo artefactos APK de este repositorio; nunca releases ni otros archivos.
+          IDS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ISMAMINT-apk&per_page=100" \
+            --jq '.artifacts[] | select(.name == "ISMAMINT-apk") | select(.workflow_run.head_branch == "main" or .workflow_run.head_branch == "master" or .workflow_run.head_branch == "feature/tests-anuales-perfiles") | .id')
+          COUNT=0
+          while IFS= read -r ID; do
+            [ -n "$ID" ] || continue
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID"
+            COUNT=$((COUNT + 1))
+          done <<< "$IDS"
+          echo "Artefactos APK eliminados: $COUNT" >> "$GITHUB_STEP_SUMMARY"
