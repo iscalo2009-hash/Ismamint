@@ -13,7 +13,13 @@
               .addOnFailureListener(e->annualReply(token,me,"null",false));
         }else if(mine){
             Map<String,Object> row=new HashMap<>();row.put("data",raw);row.put("date",new Timestamp(new Date(release)));row.put("done",key.startsWith("attempt_")&&new JSONObjectSafe(raw).done);
-            ref.set(row).addOnSuccessListener(v->annualReply(token,me,"null",true)).addOnFailureListener(e->annualReply(token,me,"null",false));
+            if(key.startsWith("attempt_")){
+                FirebaseFirestore.getInstance().runTransaction(tx->{
+                    com.google.firebase.firestore.DocumentSnapshot old=tx.get(ref);
+                    if(old.exists()&&Boolean.TRUE.equals(old.getBoolean("done")))return false;
+                    tx.set(ref,row);return true;
+                }).addOnSuccessListener(v->annualReply(token,me,"null",v)).addOnFailureListener(e->annualReply(token,me,"null",false));
+            }else ref.set(row).addOnSuccessListener(v->annualReply(token,me,"null",true)).addOnFailureListener(e->annualReply(token,me,"null",false));
         }
     }
     private static final class JSONObjectSafe {boolean done; JSONObjectSafe(String raw){try{done=new JSONObject(raw).optBoolean("done");}catch(Exception ignored){}}}
